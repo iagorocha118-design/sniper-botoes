@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SNIPER V5 COMPLETO</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#08111f;color:#eef4ff}
+.wrap{max-width:1500px;margin:auto;padding:18px}
+.card{background:#0d1a30;border:1px solid #27425f;border-radius:16px;padding:16px;margin-bottom:16px}
+.hero{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.stats,.filters,.cards,.tracker{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(7,1fr)}
+.filters{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto}
+.cards{grid-template-columns:repeat(auto-fit,minmax(390px,1fr))}
+.tracker{grid-template-columns:1.2fr .8fr}
+button,input,select{padding:12px;border-radius:10px;border:1px solid #33506f;background:#12253e;color:#eef4ff}
+button{cursor:pointer;font-weight:700}
+.green{background:#34d399;color:#082316}
+.yellow{background:#fbbf24;color:#382100}
+.pill{display:inline-block;margin:4px 4px 0 0;padding:7px 10px;border-radius:10px;background:#102038;border:1px solid #35526f;font-size:12px}
+.small{font-size:13px;color:#9fb2d0}
+.title{font-size:42px;font-weight:900;margin:0 0 8px}
+.metric{font-size:36px;font-weight:900}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.bv{background:#154634;color:#a6f0cc}.bo{background:#574517;color:#ffe494}.br{background:#592129;color:#ffb1b1}.by{background:#5a4a10;color:#ffe494}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #27425f;padding:8px;text-align:left;font-size:13px}
+@media(max-width:1100px){.hero,.tracker{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.stats,.filters,.cards,.grid2{grid-template-columns:1fr}.title{font-size:32px}}
+</style>
+</head>
+<body><div class="wrap">
+<div class="hero">
+  <div class="card">
+    <div class="title">SNIPER V5 COMPLETO</div>
+    <div class="small">Mantém as regras do BTTS da V4.1, mantém fallback ESPN e agora trabalha focado só em BTTS. Mercado de +1.5 removido da leitura principal.</div>
+    <div class="small" style="margin-top:8px">Fluxo: <b>🟡 Pré-alerta</b> quando o BTTS está formando valor • <b>🟢 Entrada</b> quando o BTTS já está confirmado.</div>
+  </div>
+  <div class="card">
+    <div id="mode"><b>Inicializando...</b></div>
+    <button id="refresh" class="green" style="width:100%;margin-top:10px">Atualizar agora</button>
+    <button id="auto" style="width:100%;margin-top:10px">Pausar atualização automática</button>
+    <button id="sound" class="yellow" style="width:100%;margin-top:10px">Alerta sonoro: ALTO</button>
+    <div id="last" class="small" style="margin-top:12px">Aguardando primeira leitura...</div>
+  </div>
+</div>
+
+<div id="notice" class="card small" style="display:none"></div>
+
+<div class="stats">
+  <div class="card"><div class="small">Jogos filtrados</div><div id="mTotal" class="metric">0</div></div>
+  <div class="card"><div class="small">A+</div><div id="mAPlus" class="metric">0</div></div>
+  <div class="card"><div class="small">A</div><div id="mA" class="metric">0</div></div>
+  <div class="card"><div class="small">Pré-alertas</div><div id="mPre" class="metric">0</div></div>
+  <div class="card"><div class="small">BTTS elite</div><div id="mBtts" class="metric">0</div></div>
+  <div class="card"><div class="small">BTTS evitar</div><div id="mHome" class="metric">0</div></div>
+  <div class="card"><div class="small">Sinais BTTS</div><div id="mAway" class="metric">0</div></div>
+</div>
+
+<div class="card filters">
+  <input id="search" placeholder="Buscar por liga ou time">
+  <select id="market">
+    <option value="all">Todos os mercados</option>
+    <option value="pre">Só pré-alerta</option>
+    <option value="btts">BTTS</option>
+  </select>
+  <select id="grade">
+    <option value="all">Todos os níveis</option>
+    <option>A+</option><option>A</option><option>B</option><option>C</option>
+  </select>
+  <select id="minutes">
+    <option value="all">Todos os minutos</option>
+    <option value="20-35">20-35</option>
+    <option value="36-50">36-50</option>
+    <option value="51-60">51-60</option>
+    <option value="61-70">61-70</option>
+    <option value="71-85">71-85</option>
+  </select>
+  <select id="sort">
+    <option value="priority">Melhores primeiro</option>
+    <option value="confidence">Confiança desc</option>
+    <option value="minute">Minuto desc</option>
+    <option value="league">Liga A-Z</option>
+  </select>
+  <button id="clear">Limpar</button>
+</div>
+
+<div class="card">
+  <button class="tab green" data-tab="all">Todos</button>
+  <button class="tab" data-tab="pre">Pré-alerta</button>
+  <button class="tab" data-tab="btts">BTTS</button>
+</div>
+
+<div id="cards" class="cards"></div>
+
+<div class="tracker">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Histórico de entradas</b><button id="clearTracker">Limpar histórico</button></div>
+    <table><thead><tr><th>Data</th><th>Jogo</th><th>Mercado</th><th>Grau</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+  <div class="card">
+    <b>Resumo</b>
+    <table>
+      <tr><td>Entradas</td><td id="sTotal">0</td></tr>
+      <tr><td>Green</td><td id="sGreen">0</td></tr>
+      <tr><td>Red</td><td id="sRed">0</td></tr>
+      <tr><td>Void</td><td id="sVoid">0</td></tr>
+      <tr><td>Taxa green</td><td id="sRate">0%</td></tr>
+      <tr><td>A+ green</td><td id="sAPlus">0</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+const CFG={refresh:30000,cache:'s5cache',tracker:'s5tracker',sound:'s5sound'};
+let games=[],auto=true,tab='all',sound=localStorage.getItem(CFG.sound)!=='off',seenGreen=new Set(),seenPre=new Set();
+const $=id=>document.getElementById(id), n=v=>Number(v)||0, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function cls(c,g,o){return c>=g?'VERDE':c>=o?'OBSERVAR':'EVITAR'}
+function grade(v){return v>=92?'A+':v>=84?'A':v>=76?'B':'C'}
+function badge(s){return s==='VERDE'?'bv':s==='OBSERVAR'?'bo':'br'}
+function odd(v,t){if(t==='btts'){if(v>=92)return 1.75;if(v>=86)return 1.82;if(v>=78)return 1.94;return 2.10}else{if(v>=92)return 1.74;if(v>=86)return 1.83;if(v>=78)return 1.95;return 2.10}}
+function prof(){return {bg:90,bo:76,tg:90,to:76}}
+function minuteOK(min,r){if(r==='all')return true;const[a,b]=r.split('-').map(Number);return min>=a&&min<=b}
+function recent(arr){arr=Array.isArray(arr)?arr:[];let scored=0,noScore=0,btts=0;for(const m of arr){let gf=n(m.gf),ga=n(m.ga);if(gf>0)scored++;else noScore++;if(gf>0&&ga>0)btts++}return{sample:arr.length,scored,noScore,btts}}
+
+function anticipationScore(g, st, hp, ap){
+  const minute=n(g.minute), [hg,ag]=String(g.score||'0-0').split('-').map(x=>n(x));
+  const scoreline = (hg===0&&ag===0)||(hg===1&&ag===0)||(hg===0&&ag===1);
+  if(!scoreline) return {active:false, score:0, type:'none', reason:'placar fora da janela'};
+  if(minute<28 || minute>65) return {active:false, score:0, type:'none', reason:'minuto fora da janela'};
+  let p=0;
+  const totalShots = st.shotsHome+st.shotsAway;
+  const totalOn = st.onTargetHome+st.onTargetAway;
+  const totalDanger = st.dangerHome+st.dangerAway;
+  p += clamp((totalShots-22)*1.5,0,18);
+  p += clamp((totalOn-6)*4,0,20);
+  p += clamp((totalDanger-220)*0.06,0,18);
+  if(totalOn>=6) p+=8;
+  if(st.onTargetHome>=3 && st.onTargetAway>=3) p+=10;
+  const pressDiff = Math.abs((st.dangerHome/(totalDanger||1))-(st.dangerAway/(totalDanger||1)));
+  if(pressDiff <= 0.14) p += 8;
+  if(hg===0&&ag===0) p += 4;
+  if((hg===1&&ag===0)||(hg===0&&ag===1)) p += 8;
+  let bttsPenalty=0;
+  if(hp.sample>=5){if(hp.scored<3)bttsPenalty+=12; if(hp.noScore>=3)bttsPenalty+=16; if(hp.btts<2)bttsPenalty+=12}
+  if(ap.sample>=5){if(ap.scored<3)bttsPenalty+=12; if(ap.noScore>=3)bttsPenalty+=16; if(ap.btts<2)bttsPenalty+=12}
+  let bttsPre = clamp(Math.round(p - bttsPenalty),0,100);
+  return {active:bttsPre>=74, score:bttsPre, type:'btts', label:'Pré-BTTS', reason:`pré-alerta Pré-BTTS ${bttsPre}/100`};
+}
+function enrich(g){
+  const minute=n(g.minute), [hg,ag]=String(g.score||'0-0').split('-').map(x=>n(x)), total=hg+ag, left=Math.max(0,90-minute);
+  const hs=n(g.homeStrength)||3, as=n(g.awayStrength)||3, loseH=hg<ag, loseA=ag<hg, hb=50+hs*8, ab=50+as*8;
+  const realStats = g && g.stats && (
+    n(g.stats.shotsHome)+n(g.stats.shotsAway)+n(g.stats.onTargetHome)+n(g.stats.onTargetAway)+
+    n(g.stats.cornersHome)+n(g.stats.cornersAway)+n(g.stats.dangerHome)+n(g.stats.dangerAway)
+  ) > 0;
+  const st = realStats ? {
+    shotsHome:n(g.stats.shotsHome), shotsAway:n(g.stats.shotsAway),
+    onTargetHome:n(g.stats.onTargetHome), onTargetAway:n(g.stats.onTargetAway),
+    cornersHome:n(g.stats.cornersHome), cornersAway:n(g.stats.cornersAway),
+    dangerHome:n(g.stats.dangerHome), dangerAway:n(g.stats.dangerAway),
+    posHome:n(g.stats.posHome), posAway:n(g.stats.posAway)
+  } : {
+    shotsHome:Math.max(hg+2,Math.round(minute*.22+hb*.18+total)),
+    shotsAway:Math.max(ag+2,Math.round(minute*.20+ab*.17+total)),
+    onTargetHome:Math.max(hg,Math.round(minute*.085+hs*.9)),
+    onTargetAway:Math.max(ag,Math.round(minute*.078+as*.85)),
+    cornersHome:Math.max(1,Math.round(minute/18+hs*.4)),
+    cornersAway:Math.max(1,Math.round(minute/19+as*.4)),
+    dangerHome:Math.max(12,Math.round(minute*1.08+hb+hg*10)),
+    dangerAway:Math.max(12,Math.round(minute*1.02+ab+ag*10)),
+    posHome:55, posAway:45
+  };
+  const td=st.dangerHome+st.dangerAway, hShare=td?st.dangerHome/td:0, aShare=td?st.dangerAway/td:0, diff=Math.abs(hShare-aShare), bal=Math.min(st.dangerHome,st.dangerAway), t=prof(), hp=recent(g.homeRecent), ap=recent(g.awayRecent);
+
+  let b=0;
+  b+=clamp((st.onTargetHome+st.onTargetAway-6)*7,0,20);
+  b+=clamp((bal-38)*.4,0,12);
+  b+=clamp((st.shotsHome+st.shotsAway-22)*.9,0,8);
+  if(minute>=28&&minute<=55)b+=14; else if(minute<=60)b+=3; else b-=22;
+  if((hg===1&&ag===0)||(hg===0&&ag===1))b+=12;
+  if(hg===0&&ag===0&&minute>=45)b-=14;
+  if(hg===0&&ag===0&&minute>=55)b-=24;
+  if(hg===0&&ag===0&&minute>=60)b-=30;
+  if(hg===0&&ag===0&&minute>=65)b-=38;
+  if(total===1&&minute>=60)b-=12;
+  if(total===1&&minute>=65)b-=22;
+  if(total===1&&minute>=70)b-=30;
+  if(st.onTargetHome>=3&&st.onTargetAway>=3)b+=12;
+  if(diff<=.10)b+=12; else if(diff<=.18)b+=4; else if(diff>=.28)b-=18;
+  if(st.onTargetHome<=1||st.onTargetAway<=1)b-=22;
+  if(left<=25)b-=10; if(left<=20)b-=16; if(left<=15)b-=22; if(left<=10)b-=28;
+  if(minute>=65&&total<=1)b=Math.min(b,60);
+
+  // Mantém exatamente a ideia da V4 para o ambos marcam
+  if(hp.sample>=5){if(hp.scored<3)b-=18; if(hp.noScore>=3)b-=22; if(hp.btts<2)b-=16}
+  if(ap.sample>=5){if(ap.scored<3)b-=18; if(ap.noScore>=3)b-=22; if(ap.btts<2)b-=16}
+  if(hp.sample>=5&&ap.sample>=5&&hp.btts+ap.btts<=3)b-=12;
+  b=clamp(Math.round(b),0,100);
+
+  let h=0;
+  h+=clamp((st.onTargetHome-3)*8,0,24)+clamp((st.shotsHome-8)*2,0,16)+clamp((st.dangerHome-48)*.55,0,18);
+  if(hShare>=.60)h+=16; else if(hShare>=.56)h+=10; else if(hShare<.50)h-=16;
+  if(minute>=20&&minute<=70)h+=12; else if(minute<=78)h+=5; else h-=12;
+  if(hg>=1)h+=10; if(st.cornersHome>=4)h+=6; if(aShare>.46)h-=10;
+  if(loseH&&(hs>=as||hShare>=.58)&&minute>=20&&minute<=70)h+=22;
+  if(loseH&&st.onTargetHome>=4)h+=6;
+  h=clamp(Math.round(h),0,100);
+
+  let a=0;
+  a+=clamp((st.onTargetAway-3)*8,0,24)+clamp((st.shotsAway-8)*2,0,16)+clamp((st.dangerAway-48)*.55,0,18);
+  if(aShare>=.60)a+=16; else if(aShare>=.56)a+=10; else if(aShare<.50)a-=16;
+  if(minute>=20&&minute<=70)a+=12; else if(minute<=78)a+=5; else a-=12;
+  if(ag>=1)a+=10; if(st.cornersAway>=4)a+=6; if(hShare>.46)a-=10;
+  if(loseA&&(as>hs||aShare>=.58)&&minute>=20&&minute<=70)a+=22;
+  if(loseA&&st.onTargetAway>=4)a+=6;
+  a=clamp(Math.round(a),0,100);
+
+  const sb=cls(b,t.bg,t.bo), sh=cls(h,t.tg,t.to), sa=cls(a,t.tg,t.to);
+  const best={key:'btts',label:'BTTS',confidence:b,grade:grade(b),odd:odd(b,'btts'),signal:sb};
+  const pre = anticipationScore(g, st, hp, ap);
+  const histHome = hp.sample ? `Hist casa marcou ${hp.scored}/${hp.sample}, BTTS ${hp.btts}/${hp.sample}.` : 'Hist casa indisponível.';
+  const histAway = ap.sample ? `Hist fora marcou ${ap.scored}/${ap.sample}, BTTS ${ap.btts}/${ap.sample}.` : 'Hist fora indisponível.';
+  return {...g,minute,stats:st,profiles:{home:hp,away:ap},confidence:{btts:b,home:h,away:a},signals:{bttsSignal:sb,homeSignal:sh,awaySignal:sa,homeShare:hShare,awayShare:aShare,priority:(best.grade==='A+'?500:best.grade==='A'?380:100)+best.confidence},best,pre,reason:`${histHome} ${histAway}`}
+}
+
+function beep(type='green'){
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const c = new Ctx();
+    const master = c.createGain();
+    master.gain.value = 1.45;
+    master.connect(c.destination);
+
+    const play=(freq,start,dur,vol,wave='square')=>{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type = wave;
+      o.connect(g);
+      g.connect(master);
+      o.frequency.value=freq;
+      g.gain.value=.001;
+      o.start(c.currentTime+start);
+      g.gain.exponentialRampToValueAtTime(vol,c.currentTime+start+.01);
+      g.gain.exponentialRampToValueAtTime(.001,c.currentTime+start+dur);
+      o.stop(c.currentTime+start+dur+.02);
+    };
+
+    if(type==='pre'){
+      play(900,0,.22,.18,'square');
+      play(1120,.16,.22,.17,'square');
+      play(1340,.32,.22,.16,'square');
+      play(1560,.48,.26,.15,'square');
+    } else {
+      play(1180,0,.30,.28,'square');
+      play(1480,.14,.30,.26,'square');
+      play(1780,.28,.30,.24,'square');
+      play(2100,.44,.34,.22,'square');
+      play(1180,.86,.20,.20,'triangle');
+      play(1780,1.00,.28,.18,'triangle');
+    }
+  }catch(e){}
+}
+
+function detectSignals(list){
+  let currentGreen=new Set(), currentPre=new Set(), newGreen=false, newPre=false;
+  list.forEach(g=>{
+    if(['A+','A'].includes(g.best.grade) && g.best.signal==='VERDE'){
+      const k=`${g.home}|${g.away}|${g.best.key}|${g.minute}`;
+      currentGreen.add(k);
+      if(!seenGreen.has(k)) newGreen=true;
+    }
+    if(g.pre.active){
+      const k=`${g.home}|${g.away}|${g.pre.type}|${g.minute}`;
+      currentPre.add(k);
+      if(!seenPre.has(k)) newPre=true;
+    }
+  });
+  seenGreen=currentGreen; seenPre=currentPre;
+  if(sound && newPre) beep('pre');
+  if(sound && newGreen) beep('green');
+}
+
+function drawTracker(){
+  const rows=load(CFG.tracker,[]), green=rows.filter(r=>r.status==='GREEN').length, red=rows.filter(r=>r.status==='RED').length, voids=rows.filter(r=>r.status==='VOID').length, base=green+red;
+  $('tbody').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.date}</td><td>${r.game}</td><td>${r.market}</td><td>${r.grade}</td><td><button onclick="setStatus(${r.id},'GREEN')">G</button> <button onclick="setStatus(${r.id},'RED')">R</button> <button onclick="setStatus(${r.id},'VOID')">V</button></td></tr>`).join(''):`<tr><td colspan="5" class="small">Nenhuma entrada registrada.</td></tr>`;
+  $('sTotal').textContent=rows.length; $('sGreen').textContent=green; $('sRed').textContent=red; $('sVoid').textContent=voids; $('sRate').textContent=base?((green/base)*100).toFixed(1)+'%':'0%'; $('sAPlus').textContent=rows.filter(r=>r.status==='GREEN'&&r.grade==='A+').length;
+}
+window.setStatus=(id,s)=>{let rows=load(CFG.tracker,[]).map(r=>r.id===id?{...r,status:s}:r); save(CFG.tracker,rows); drawTracker()}
+window.copyEntry=(g)=>{const b=g.best; navigator.clipboard.writeText(`${g.home} x ${g.away} | ${g.league} | ${g.minute}' | ${b.label} | ${b.grade} | ${b.confidence}/100 | odd ${b.odd.toFixed(2)}`)}
+window.addTracker=(g)=>{let rows=load(CFG.tracker,[]), b=g.best; rows.unshift({id:Date.now(),date:new Date().toLocaleString('pt-BR'),game:`${g.home} x ${g.away}`,market:b.label,grade:b.grade,status:'PENDENTE'}); save(CFG.tracker,rows); drawTracker()}
+
+function ok(g){
+  let q=$('search').value.trim().toLowerCase();
+  if(q&&!`${g.league} ${g.home} ${g.away}`.toLowerCase().includes(q)) return false;
+  if(!minuteOK(g.minute,$('minutes').value)) return false;
+  if($('grade').value!=='all'&&g.best.grade!==$('grade').value) return false;
+  let mk = tab==='all' ? $('market').value : tab;
+  if(mk==='pre') return g.pre.active;
+  if(mk==='btts') return g.best.key==='btts' || g.pre.type==='btts';
+  if(mk!=='all') return false;
+  return true;
+}
+
+function draw(){
+  let list=games.filter(ok).sort((a,b)=>$('sort').value==='league'?a.league.localeCompare(b.league):$('sort').value==='minute'?b.minute-a.minute:b.best.confidence-a.best.confidence);
+  detectSignals(list);
+  $('mTotal').textContent=list.length;
+  $('mAPlus').textContent=list.filter(g=>g.best.grade==='A+').length;
+  $('mA').textContent=list.filter(g=>g.best.grade==='A').length;
+  $('mPre').textContent=list.filter(g=>g.pre.active).length;
+  $('mBtts').textContent=list.filter(g=>g.best.key==='btts'&&['A+','A'].includes(g.best.grade)).length;
+  $('mHome').textContent=list.filter(g=>g.best.signal==='EVITAR').length;
+  $('mAway').textContent=list.filter(g=>g.pre.active || g.best.key==='btts').length;
+
+  $('cards').innerHTML=list.length?list.map((g,i)=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><b>${g.league}</b><span class="pill">${g.minute}'</span></div>
+      <div style="font-size:22px;font-weight:900;margin:8px 0">${g.home} x ${g.away}</div>
+      <div>
+        ${['Placar '+g.score,'Chutes '+g.stats.shotsHome+'-'+g.stats.shotsAway,'No gol '+g.stats.onTargetHome+'-'+g.stats.onTargetAway,'Escanteios '+g.stats.cornersHome+'-'+g.stats.cornersAway,'Ataques '+g.stats.dangerHome+'-'+g.stats.dangerAway,'BTTS '+g.confidence.btts+'/100','Grau '+g.best.grade].map(x=>`<span class="pill">${x}</span>`).join('')}
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="card" style="margin:0">
+          <div class="small">Pré-alerta BTTS</div>
+          <div style="font-size:24px;font-weight:900">${g.pre.active ? g.pre.score+'/100' : '—'}</div>
+          <div>${g.pre.active ? `<span class="badge by">🟡 ${g.pre.label}</span>` : `<span class="badge br">Sem pré-alerta</span>`}</div>
+          <div class="small" style="margin-top:8px">${g.pre.reason||''}</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="small">Entrada confirmada</div>
+          <div style="font-size:24px;font-weight:900">${g.confidence.btts}/100</div>
+          <div><span class="badge ${badge(g.signals.bttsSignal)}">${g.signals.bttsSignal}</span> <span class="pill">BTTS</span></div>
+          <div class="small" style="margin-top:8px">Odd alvo ${odd(g.confidence.btts,'btts').toFixed(2)}</div>
+        </div>
+      </div>
+      <div class="small" style="margin-top:10px">${g.reason}</div>
+      <div class="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <button class="green" onclick='copyEntry(refs[${i}])'>
+<div style="display:flex;gap:10px;margin-top:10px">
+  <button onclick="window.open('https://www.google.com/search?q='+encodeURIComponent(document.querySelector('.teams')?.innerText+' flashscore'),'_blank')" style="flex:1;padding:10px;border-radius:10px;background:#1f2937;color:white;border:none">Flashscore</button>
+  <button onclick="window.open('https://www.google.com/search?q='+encodeURIComponent(document.querySelector('.teams')?.innerText+' superbet'),'_blank')" style="flex:1;padding:10px;border-radius:10px;background:#16a34a;color:white;border:none">Superbet</button>
+</div>
+Copiar entrada</button>
+        <button onclick='addTracker(refs[${i}])'>Registrar entrada</button>
+      </div>
+    </div>`).join(''):`<div class="card">Nenhuma entrada elite passou no filtro atual.</div>`;
+  window.refs=list;
+}
+
+async function loadLive(){
+  $('cards').innerHTML='<div class="card">Buscando jogos...</div>';
+  try{
+    let r=await fetch('/api/live',{cache:'no-store'}), d=await r.json(), raw=Array.isArray(d.games)?d.games:[];
+    games=raw.map(enrich);
+    save(CFG.cache,{games:raw,savedAt:new Date().toISOString()});
+    $('last').textContent='Última atualização: '+new Date().toLocaleString('pt-BR');
+    $('mode').innerHTML='<b>Modo ativo: '+(d.source||'Ao vivo')+'</b>';
+    $('notice').style.display='block';
+    $('notice').textContent=d.notice||'';
+    if((d.source||'').toLowerCase().includes('espn')) $('notice').textContent += ' Histórico indisponível no fallback não entra como 0/5.';
+    draw();
+  }catch(e){
+    let c=load(CFG.cache,null);
+    if(c?.games?.length){
+      games=c.games.map(enrich);
+      $('last').textContent='Exibindo cache: '+new Date(c.savedAt).toLocaleString('pt-BR');
+      draw();
+    }else{
+      $('cards').innerHTML='<div class="card">Não encontrei jogos válidos agora.</div>';
+    }
+  }
+}
+function start(){clearInterval(window.t); if(auto)window.t=setInterval(loadLive,CFG.refresh)}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('green')); b.classList.add('green'); tab=b.dataset.tab; draw()});
+$('refresh').onclick=loadLive;
+$('auto').onclick=()=>{auto=!auto; $('auto').textContent=auto?'Pausar atualização automática':'Retomar atualização automática'; start()};
+$('sound').textContent=sound?'Alerta sonoro: ALTO':'Alerta sonoro: desligado';
+$('sound').onclick=()=>{sound=!sound; localStorage.setItem(CFG.sound,sound?'on':'off'); $('sound').textContent=sound?'Alerta sonoro: ALTO':'Alerta sonoro: desligado'};
+['search','market','grade','minutes','sort'].forEach(id=>$(id).oninput=draw);
+$('clear').onclick=()=>{$('search').value='';$('market').value='all';$('grade').value='all';$('minutes').value='all';$('sort').value='priority'; tab='all'; draw()};
+$('clearTracker').onclick=()=>{save(CFG.tracker,[]); drawTracker()};
+
+drawTracker();
+loadLive();
+start();
+</script></div></body></html>
